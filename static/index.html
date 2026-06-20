@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>钓鱼比赛管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f0f2f5;color:#333;min-height:100vh}
+.header{background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;padding:20px 0;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.header h1{font-size:24px;font-weight:600;letter-spacing:2px}
+.container{max-width:1100px;margin:24px auto;padding:0 16px}
+.tabs{display:flex;gap:4px;background:#fff;border-radius:10px 10px 0 0;padding:8px 8px 0;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+.tab{padding:10px 22px;cursor:pointer;border:none;background:transparent;font-size:15px;color:#666;border-radius:8px 8px 0 0;transition:all .2s}
+.tab:hover{background:#e8f0fe;color:#1a73e8}
+.tab.active{background:#1a73e8;color:#fff;font-weight:600}
+.panel{display:none;background:#fff;border-radius:0 0 10px 10px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.panel.active{display:block}
+.section-title{font-size:18px;font-weight:600;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #e8f0fe;color:#1a73e8}
+.form-row{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:flex-end}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:13px;color:#666;font-weight:500}
+.form-group input,.form-group select{padding:8px 12px;border:1px solid #d0d5dd;border-radius:6px;font-size:14px;min-width:140px;outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus{border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.1)}
+.btn{padding:8px 20px;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:500;transition:all .2s}
+.btn-primary{background:#1a73e8;color:#fff}
+.btn-primary:hover{background:#1557b0}
+.btn-success{background:#34a853;color:#fff}
+.btn-success:hover{background:#2d8e47}
+.btn-warning{background:#fbbc04;color:#333}
+.btn-warning:hover{background:#e5a900}
+.btn-danger{background:#ea4335;color:#fff}
+.btn-danger:hover{background:#c5221f}
+.btn-sm{padding:5px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
+th{background:#f8f9fa;color:#555;font-weight:600;position:sticky;top:0}
+tr:hover{background:#f8f9fa}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:500}
+.badge-blue{background:#e8f0fe;color:#1a73e8}
+.badge-green{background:#e6f4ea;color:#34a853}
+.badge-red{background:#fce8e6;color:#ea4335}
+.badge-orange{background:#fef7e0;color:#e37400}
+.badge-purple{background:#f3e8fd;color:#9334e6}
+.msg{padding:10px 16px;border-radius:6px;margin:12px 0;font-size:14px;display:none}
+.msg-ok{display:block;background:#e6f4ea;color:#137333;border:1px solid #ceead6}
+.msg-err{display:block;background:#fce8e6;color:#c5221f;border:1px solid #f5c6cb}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:16px}
+.stat-card{background:linear-gradient(135deg,#f8f9fa,#fff);border:1px solid #e8eaed;border-radius:10px;padding:20px;text-align:center}
+.stat-card .stat-num{font-size:36px;font-weight:700;color:#1a73e8}
+.stat-card .stat-label{font-size:13px;color:#666;margin-top:4px}
+.empty-msg{text-align:center;color:#999;padding:32px;font-size:15px}
+.rank-1{color:#d4a017;font-weight:700}
+.rank-2{color:#868686;font-weight:700}
+.rank-3{color:#a0522d;font-weight:700}
+</style>
+</head>
+<body>
+<div class="header"><h1>🎣 钓鱼比赛管理系统</h1></div>
+<div class="container">
+<div class="tabs">
+<button class="tab active" onclick="switchTab('anglers')">钓手管理</button>
+<button class="tab" onclick="switchTab('competitions')">赛事管理</button>
+<button class="tab" onclick="switchTab('register')">报名管理</button>
+<button class="tab" onclick="switchTab('scores')">成绩管理</button>
+<button class="tab" onclick="switchTab('stats')">统计面板</button>
+</div>
+
+<div id="panel-anglers" class="panel active">
+<div class="section-title">添加钓手</div>
+<div id="angler-msg" class="msg"></div>
+<div class="form-row">
+<div class="form-group"><label>昵称</label><input id="a-nickname" placeholder="输入昵称"></div>
+<div class="form-group"><label>手机</label><input id="a-phone" placeholder="输入手机号"></div>
+<div class="form-group"><label>擅长钓法</label>
+<select id="a-technique"><option value="">请选择</option><option value="路亚">路亚</option><option value="台钓">台钓</option><option value="矶钓">矶钓</option><option value="海钓">海钓</option></select>
+</div>
+<button class="btn btn-primary" onclick="addAngler()">添加钓手</button>
+</div>
+<div class="section-title" style="margin-top:20px">钓手列表</div>
+<table><thead><tr><th>ID</th><th>昵称</th><th>手机</th><th>擅长钓法</th></tr></thead><tbody id="angler-list"></tbody></table>
+</div>
+
+<div id="panel-competitions" class="panel">
+<div class="section-title">创建赛事</div>
+<div id="comp-msg" class="msg"></div>
+<div class="form-row">
+<div class="form-group"><label>赛事名称</label><input id="c-name" placeholder="输入赛事名"></div>
+<div class="form-group"><label>日期</label><input id="c-date" type="date"></div>
+<div class="form-group"><label>地点</label><input id="c-location" placeholder="输入地点"></div>
+<div class="form-group"><label>类型</label>
+<select id="c-type"><option value="">请选择</option><option value="积分赛">积分赛</option><option value="邀请赛">邀请赛</option><option value="友谊赛">友谊赛</option></select>
+</div>
+<div class="form-group"><label>最大参赛人数</label><input id="c-max" type="number" min="1" placeholder="人数"></div>
+<button class="btn btn-primary" onclick="addCompetition()">创建赛事</button>
+</div>
+<div class="section-title" style="margin-top:20px">赛事列表</div>
+<table><thead><tr><th>ID</th><th>赛事名称</th><th>日期</th><th>地点</th><th>类型</th><th>人数</th><th>状态</th><th>操作</th></tr></thead><tbody id="comp-list"></tbody></table>
+</div>
+
+<div id="panel-register" class="panel">
+<div class="section-title">钓手报名</div>
+<div id="reg-msg" class="msg"></div>
+<div class="form-row">
+<div class="form-group"><label>选择钓手</label><select id="r-angler"><option value="">请选择</option></select></div>
+<div class="form-group"><label>选择赛事</label><select id="r-comp"><option value="">请选择</option></select></div>
+<button class="btn btn-success" onclick="registerAngler()">确认报名</button>
+</div>
+<div class="section-title" style="margin-top:20px">可报名赛事</div>
+<table><thead><tr><th>赛事名称</th><th>日期</th><th>地点</th><th>类型</th><th>已报名/最大人数</th><th>状态</th></tr></thead><tbody id="reg-comp-list"></tbody></table>
+</div>
+
+<div id="panel-scores" class="panel">
+<div class="section-title">成绩录入</div>
+<div id="score-msg" class="msg"></div>
+<div class="form-row">
+<div class="form-group"><label>选择钓手</label><select id="s-angler"><option value="">请选择</option></select></div>
+<div class="form-group"><label>选择赛事(已结束)</label><select id="s-comp"><option value="">请选择</option></select></div>
+<div class="form-group"><label>鱼获总重(克)</label><input id="s-total" type="number" min="1" placeholder="正整数"></div>
+<div class="form-group"><label>最大单尾(克)</label><input id="s-max" type="number" min="1" placeholder="正整数"></div>
+<button class="btn btn-warning" onclick="addScore()">录入成绩</button>
+</div>
+<div class="section-title" style="margin-top:20px">成绩排名查询</div>
+<div class="form-row">
+<div class="form-group"><label>选择赛事</label><select id="rank-comp"><option value="">请选择</option></select></div>
+<button class="btn btn-primary" onclick="loadRanking()">查询排名</button>
+</div>
+<table><thead><tr><th>排名</th><th>昵称</th><th>鱼获总重(克)</th><th>最大单尾(克)</th></tr></thead><tbody id="rank-list"></tbody></table>
+</div>
+
+<div id="panel-stats" class="panel">
+<div class="section-title">本月赛事统计</div>
+<div id="stats-msg" class="msg"></div>
+<div class="stats-grid" id="stats-grid"></div>
+<div style="margin-top:24px">
+<table><thead><tr><th>月份</th><th>赛事类型</th><th>场次</th></tr></thead><tbody id="stats-list"></tbody></table>
+</div>
+</div>
+</div>
+
+<script>
+var API='/api';
+
+function switchTab(name){
+document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+event.target.classList.add('active');
+document.getElementById('panel-'+name).classList.add('active');
+if(name==='anglers')loadAnglers();
+if(name==='competitions')loadCompetitions();
+if(name==='register'){loadAnglers();loadCompetitions();loadRegCompetitions();}
+if(name==='scores'){loadAnglers();loadCompetitions();loadScoreComps();}
+if(name==='stats')loadStats();
+}
+
+function showMsg(elId,ok,text){
+var el=document.getElementById(elId);
+el.className='msg '+(ok?'msg-ok':'msg-err');
+el.textContent=text;
+setTimeout(function(){el.style.display='none';el.className='msg';},3000);
+}
+
+function statusBadge(s){
+if(s==='报名中')return '<span class="badge badge-blue">报名中</span>';
+if(s==='已结束')return '<span class="badge badge-green">已结束</span>';
+if(s==='已取消')return '<span class="badge badge-red">已取消</span>';
+return s;
+}
+
+function typeBadge(t){
+if(t==='积分赛')return '<span class="badge badge-purple">积分赛</span>';
+if(t==='邀请赛')return '<span class="badge badge-orange">邀请赛</span>';
+if(t==='友谊赛')return '<span class="badge badge-blue">友谊赛</span>';
+return t;
+}
+
+function loadAnglers(){
+fetch(API+'/anglers').then(r=>r.json()).then(function(data){
+var html='';
+data.forEach(function(a){
+html+='<tr><td>'+a.id+'</td><td>'+a.nickname+'</td><td>'+a.phone+'</td><td>'+a.technique+'</td></tr>';
+});
+if(!data.length)html='<tr><td colspan="4" class="empty-msg">暂无钓手</td></tr>';
+document.getElementById('angler-list').innerHTML=html;
+updateAnglerSelects(data);
+});
+}
+
+function updateAnglerSelects(data){
+['r-angler','s-angler'].forEach(function(id){
+var sel=document.getElementById(id);
+var val=sel.value;
+sel.innerHTML='<option value="">请选择</option>';
+data.forEach(function(a){
+sel.innerHTML+='<option value="'+a.id+'">'+a.nickname+' ('+a.technique+')</option>';
+});
+sel.value=val;
+});
+}
+
+function addAngler(){
+var nickname=document.getElementById('a-nickname').value.trim();
+var phone=document.getElementById('a-phone').value.trim();
+var technique=document.getElementById('a-technique').value;
+if(!nickname||!phone||!technique){showMsg('angler-msg',false,'请填写完整信息');return;}
+fetch(API+'/anglers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:nickname,phone:phone,technique:technique})})
+.then(r=>r.json()).then(function(d){
+if(d.error){showMsg('angler-msg',false,d.error);return;}
+showMsg('angler-msg',true,'钓手添加成功');
+document.getElementById('a-nickname').value='';
+document.getElementById('a-phone').value='';
+document.getElementById('a-technique').value='';
+loadAnglers();
+});
+}
+
+function loadCompetitions(){
+fetch(API+'/competitions').then(r=>r.json()).then(function(data){
+var html='';
+data.forEach(function(c){
+html+='<tr><td>'+c.id+'</td><td>'+c.name+'</td><td>'+c.date+'</td><td>'+c.location+'</td><td>'+typeBadge(c.type)+'</td><td>'+c.player_count+'/'+c.max_players+'</td><td>'+statusBadge(c.status)+'</td><td>';
+if(c.status==='报名中'){
+html+='<button class="btn btn-sm btn-success" onclick="changeStatus('+c.id+',\'已结束\')">结束</button> ';
+html+='<button class="btn btn-sm btn-danger" onclick="changeStatus('+c.id+',\'已取消\')">取消</button>';
+}else if(c.status==='已取消'){
+html+='<button class="btn btn-sm btn-primary" onclick="changeStatus('+c.id+',\'报名中\')">重新开放</button>';
+}
+html+='</td></tr>';
+});
+if(!data.length)html='<tr><td colspan="8" class="empty-msg">暂无赛事</td></tr>';
+document.getElementById('comp-list').innerHTML=html;
+updateCompSelects(data);
+});
+}
+
+function updateCompSelects(data){
+var rSel=document.getElementById('r-comp');
+var rVal=rSel.value;
+rSel.innerHTML='<option value="">请选择</option>';
+data.filter(function(c){return c.status==='报名中';}).forEach(function(c){
+rSel.innerHTML+='<option value="'+c.id+'">'+c.name+' ('+c.player_count+'/'+c.max_players+')</option>';
+});
+rSel.value=rVal;
+
+var sSel=document.getElementById('s-comp');
+var sVal=sSel.value;
+sSel.innerHTML='<option value="">请选择</option>';
+data.filter(function(c){return c.status==='已结束';}).forEach(function(c){
+sSel.innerHTML+='<option value="'+c.id+'">'+c.name+'</option>';
+});
+sSel.value=sVal;
+
+var rkSel=document.getElementById('rank-comp');
+var rkVal=rkSel.value;
+rkSel.innerHTML='<option value="">请选择</option>';
+data.forEach(function(c){
+rkSel.innerHTML+='<option value="'+c.id+'">'+c.name+' ('+c.status+')</option>';
+});
+rkSel.value=rkVal;
+}
+
+function addCompetition(){
+var name=document.getElementById('c-name').value.trim();
+var date=document.getElementById('c-date').value;
+var location=document.getElementById('c-location').value.trim();
+var type=document.getElementById('c-type').value;
+var max=parseInt(document.getElementById('c-max').value);
+if(!name||!date||!location||!type||!max||max<=0){showMsg('comp-msg',false,'请填写完整赛事信息');return;}
+fetch(API+'/competitions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,date:date,location:location,type:type,max_players:max,status:'报名中'})})
+.then(r=>r.json()).then(function(d){
+if(d.error){showMsg('comp-msg',false,d.error);return;}
+showMsg('comp-msg',true,'赛事创建成功');
+document.getElementById('c-name').value='';
+document.getElementById('c-date').value='';
+document.getElementById('c-location').value='';
+document.getElementById('c-type').value='';
+document.getElementById('c-max').value='';
+loadCompetitions();
+});
+}
+
+function changeStatus(id,status){
+fetch(API+'/competitions/status?id='+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:status})})
+.then(r=>r.json()).then(function(d){
+if(d.error){showMsg('comp-msg',false,d.error);return;}
+showMsg('comp-msg',true,'状态更新成功');
+loadCompetitions();
+});
+}
+
+function loadRegCompetitions(){
+fetch(API+'/competitions').then(r=>r.json()).then(function(data){
+var html='';
+data.filter(function(c){return c.status==='报名中';}).forEach(function(c){
+html+='<tr><td>'+c.name+'</td><td>'+c.date+'</td><td>'+c.location+'</td><td>'+typeBadge(c.type)+'</td><td>'+c.player_count+'/'+c.max_players+'</td><td>'+statusBadge(c.status)+'</td></tr>';
+});
+if(!html)html='<tr><td colspan="6" class="empty-msg">暂无可报名赛事</td></tr>';
+document.getElementById('reg-comp-list').innerHTML=html;
+});
+}
+
+function registerAngler(){
+var anglerId=document.getElementById('r-angler').value;
+var compId=document.getElementById('r-comp').value;
+if(!anglerId||!compId){showMsg('reg-msg',false,'请选择钓手和赛事');return;}
+fetch(API+'/registrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({angler_id:parseInt(anglerId),competition_id:parseInt(compId)})})
+.then(r=>r.json()).then(function(d){
+if(d.error){showMsg('reg-msg',false,d.error);return;}
+showMsg('reg-msg',true,'报名成功');
+loadCompetitions();
+loadRegCompetitions();
+});
+}
+
+function loadScoreComps(){
+loadCompetitions();
+}
+
+function addScore(){
+var anglerId=document.getElementById('s-angler').value;
+var compId=document.getElementById('s-comp').value;
+var total=parseInt(document.getElementById('s-total').value);
+var max=parseInt(document.getElementById('s-max').value);
+if(!anglerId||!compId){showMsg('score-msg',false,'请选择钓手和赛事');return;}
+if(!total||total<=0||!max||max<=0){showMsg('score-msg',false,'重量必须为正整数');return;}
+fetch(API+'/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({angler_id:parseInt(anglerId),competition_id:parseInt(compId),total_weight:total,max_single:max})})
+.then(r=>r.json()).then(function(d){
+if(d.error){showMsg('score-msg',false,d.error);return;}
+showMsg('score-msg',true,'成绩录入成功');
+document.getElementById('s-total').value='';
+document.getElementById('s-max').value='';
+});
+}
+
+function loadRanking(){
+var compId=document.getElementById('rank-comp').value;
+if(!compId){showMsg('score-msg',false,'请选择赛事');return;}
+fetch(API+'/scores?competition_id='+compId).then(r=>r.json()).then(function(data){
+var html='';
+data.forEach(function(s,i){
+var rankClass='';
+if(i===0)rankClass='rank-1';
+else if(i===1)rankClass='rank-2';
+else if(i===2)rankClass='rank-3';
+html+='<tr><td class="'+rankClass+'">'+(i+1)+'</td><td>'+s.nickname+'</td><td>'+s.total_weight+'</td><td>'+s.max_single+'</td></tr>';
+});
+if(!data.length)html='<tr><td colspan="4" class="empty-msg">暂无成绩数据</td></tr>';
+document.getElementById('rank-list').innerHTML=html;
+});
+}
+
+function loadStats(){
+fetch(API+'/stats/monthly').then(r=>r.json()).then(function(data){
+var html='';
+var totals={};
+data.forEach(function(s){
+html+='<tr><td>'+s.month+'</td><td>'+typeBadge(s.type)+'</td><td>'+s.count+'</td></tr>';
+totals[s.type]=(totals[s.type]||0)+s.count;
+});
+if(!data.length)html='<tr><td colspan="3" class="empty-msg">本月暂无赛事数据</td></tr>';
+document.getElementById('stats-list').innerHTML=html;
+
+var gridHtml='';
+var types=['积分赛','邀请赛','友谊赛'];
+types.forEach(function(t){
+var count=totals[t]||0;
+gridHtml+='<div class="stat-card"><div class="stat-num">'+count+'</div><div class="stat-label">'+t+'</div></div>';
+});
+gridHtml+='<div class="stat-card"><div class="stat-num">'+(totals['积分赛']||0+totals['邀请赛']||0+totals['友谊赛']||0)+'</div><div class="stat-label">本月总计</div></div>';
+document.getElementById('stats-grid').innerHTML=gridHtml;
+});
+}
+
+loadAnglers();
+</script>
+</body>
+</html>
