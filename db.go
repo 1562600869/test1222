@@ -47,6 +47,22 @@ type MonthlyStat struct {
 	Count int    `json:"count"`
 }
 
+var validTechniques = map[string]bool{
+	"路亚": true, "台钓": true, "矶钓": true, "海钓": true,
+}
+
+var validCompetitionTypes = map[string]bool{
+	"积分赛": true, "邀请赛": true, "友谊赛": true,
+}
+
+var validCompetitionStatuses = map[string]bool{
+	"报名中": true, "已结束": true, "已取消": true,
+}
+
+func IsValidTechnique(v string) bool { return validTechniques[v] }
+func IsValidCompetitionType(v string) bool { return validCompetitionTypes[v] }
+func IsValidCompetitionStatus(v string) bool { return validCompetitionStatuses[v] }
+
 func InitDB(path string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite3", path)
 	if err != nil {
@@ -96,6 +112,9 @@ func InitDB(path string) (*sql.DB, error) {
 }
 
 func CreateAngler(db *sql.DB, a Angler) (int64, error) {
+	if !IsValidTechnique(a.Technique) {
+		return 0, fmt.Errorf("擅长钓法必须是路亚、台钓、矶钓、海钓之一")
+	}
 	res, err := db.Exec("INSERT INTO anglers(nickname, phone, technique) VALUES(?,?,?)", a.Nickname, a.Phone, a.Technique)
 	if err != nil {
 		return 0, err
@@ -121,6 +140,12 @@ func ListAnglers(db *sql.DB) ([]Angler, error) {
 }
 
 func CreateCompetition(db *sql.DB, c Competition) (int64, error) {
+	if !IsValidCompetitionType(c.Type) {
+		return 0, fmt.Errorf("赛事类型必须是积分赛、邀请赛、友谊赛之一")
+	}
+	if !IsValidCompetitionStatus(c.Status) {
+		return 0, fmt.Errorf("赛事状态必须是报名中、已结束、已取消之一")
+	}
 	res, err := db.Exec("INSERT INTO competitions(name, date, location, type, max_players, status) VALUES(?,?,?,?,?,?)",
 		c.Name, c.Date, c.Location, c.Type, c.MaxPlayers, c.Status)
 	if err != nil {
@@ -130,6 +155,9 @@ func CreateCompetition(db *sql.DB, c Competition) (int64, error) {
 }
 
 func UpdateCompetitionStatus(db *sql.DB, id int64, status string) error {
+	if !IsValidCompetitionStatus(status) {
+		return fmt.Errorf("赛事状态必须是报名中、已结束、已取消之一")
+	}
 	_, err := db.Exec("UPDATE competitions SET status=? WHERE id=?", status, id)
 	return err
 }
